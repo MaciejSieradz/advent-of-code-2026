@@ -14,23 +14,43 @@ type item struct {
 	count int
 }
 
-type minHeap []item
-
-func (h minHeap) Len() int { return len(h) }
-func (h minHeap) Less(i, j int) bool {
-	if h[i].count != h[j].count {
-		return h[i].count < h[j].count
-	}
-	return h[i].val > h[j].val
+type comparatorHeap[T any] struct {
+	data []T
+	less func(a, b T) bool
 }
-func (h minHeap) Swap(i, j int) { h[i], h[j] = h[j], h[i] }
-func (h *minHeap) Push(x any)   { *h = append(*h, x.(item)) }
-func (h *minHeap) Pop() any {
-	old := *h
+
+func (h comparatorHeap[T]) Len() int           { return len(h.data) }
+func (h comparatorHeap[T]) Less(i, j int) bool { return h.less(h.data[i], h.data[j]) }
+func (h comparatorHeap[T]) Swap(i, j int)      { h.data[i], h.data[j] = h.data[j], h.data[i] }
+func (h *comparatorHeap[T]) Push(x any)        { h.data = append(h.data, x.(T)) }
+func (h *comparatorHeap[T]) Pop() any {
+	old := h.data
 	n := len(old)
 	x := old[n-1]
-	*h = old[:n-1]
+	h.data = old[:n-1]
 	return x
+}
+
+func selectKFromFreq(freq map[int]int, k int, worse func(a, b item) bool) []item {
+	if k <= 0 || len(freq) == 0 {
+		return nil
+	}
+
+	h := &comparatorHeap[item]{less: worse}
+	heap.Init(h)
+
+	for val, count := range freq {
+		heap.Push(h, item{val: val, count: count})
+		if h.Len() > k {
+			heap.Pop(h)
+		}
+	}
+
+	res := make([]item, h.Len())
+	for i := len(res) - 1; i >= 0; i-- {
+		res[i] = heap.Pop(h).(item)
+	}
+	return res
 }
 
 func countIdsfromFile(path string) (map[int]int, error) {
@@ -63,28 +83,6 @@ func countIdsfromFile(path string) (map[int]int, error) {
 	return freq, nil
 }
 
-func topKFromFreqHeap(freq map[int]int, k int) []item {
-	if k <= 0 || len(freq) == 0 {
-		return nil
-	}
-
-	h := &minHeap{}
-	heap.Init(h)
-
-	for val, count := range freq {
-		heap.Push(h, item{val: val, count: count})
-		if h.Len() > k {
-			heap.Pop(h)
-		}
-	}
-
-	res := make([]item, h.Len())
-	for i := len(res) - 1; i >= 0; i-- {
-		res[i] = heap.Pop(h).(item)
-	}
-	return res
-}
-
 func main() {
 
 	freq, err := countIdsfromFile("input.txt")
@@ -94,10 +92,29 @@ func main() {
 	}
 
 	k := 3
-	top := topKFromFreqHeap(freq, k)
+	top := selectKFromFreq(freq, k, func(a, b item) bool {
+		if a.count != b.count {
+			return a.count < b.count
+		}
+		return a.val > b.val
+	})
 
 	result := 1
 	for rank, it := range top {
+		fmt.Printf("%d, number=%d cont=%d\n", rank+1, it.val, it.count)
+		result *= it.val
+	}
+
+	fmt.Printf("first result: %d\n", result)
+
+	least := selectKFromFreq(freq, k, func(a, b item) bool {
+		if a.count != b.count {
+			return a.count > b.count
+		}
+		return a.val < b.val
+	})
+	result = 1
+	for rank, it := range least {
 		fmt.Printf("%d, number=%d cont=%d\n", rank+1, it.val, it.count)
 		result *= it.val
 	}
