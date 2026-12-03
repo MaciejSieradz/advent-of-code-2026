@@ -7,7 +7,6 @@ import (
 )
 
 var (
-	pattern    []rune       = []rune{'r', 'o', 'y', 'g', 'b', 'v'}
 	patternMap map[rune]int = map[rune]int{'r': 0, 'o': 1, 'y': 2, 'g': 3, 'b': 4, 'v': 5}
 )
 
@@ -49,19 +48,8 @@ func walkDistance(destinations []rune, start rune) int {
 }
 
 func calculateDistance(waypoint, destination rune) int {
-	startIdx, okStart := patternMap[waypoint]
-	if _, okDest := patternMap[destination]; !okStart || !okDest {
-		return 0
-	}
-
-	distance := 1
-	i := (startIdx + 1) % len(pattern)
-	for pattern[i] != destination {
-		distance++
-		i = (i + 1) % len(pattern)
-	}
-
-	return distance
+	n := len(patternMap)
+	return ((patternMap[destination] - patternMap[waypoint] - 1 + n) % n) + 1
 }
 
 func maximizeStepDistance(runes []rune, start rune) []rune {
