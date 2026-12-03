@@ -6,50 +6,87 @@ import (
 	"strings"
 )
 
+var (
+	pattern    []rune       = []rune{'r', 'o', 'y', 'g', 'b', 'v'}
+	patternMap map[rune]int = map[rune]int{'r': 0, 'o': 1, 'y': 2, 'g': 3, 'b': 4, 'v': 5}
+)
+
 func main() {
 	input, err := readInput("input.txt")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error: ", err)
 		os.Exit(1)
 	}
-	distance := 0
-	waypoint := 'r'
-	for _, destination := range input {
-		fmt.Println(string(destination))
-		distance += calculateDistance(waypoint, destination)
-		fmt.Printf("distance: %d\n", distance)
-		waypoint = destination
-	}
+
+	part1Dist := walkDistance([]rune(input), 'r')
+	fmt.Printf("Part 1 total distance: %d\n", part1Dist)
+
+	// PART 2
+
+	sortedInput := maximizeStepDistance([]rune(input), 'r')
+	part2Dist := walkDistance(sortedInput, 'r')
+	fmt.Printf("Part 2 reordered: %s\n", string(sortedInput))
+	fmt.Printf("Part 2 total distance: %d\n", part2Dist)
 }
 
 func readInput(path string) (string, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return "", fmt.Errorf("Error reading the file: %s", path)
+		return "", fmt.Errorf("reading %s: %w", path, err)
 	}
 
 	return strings.TrimSpace(string(data)), nil
 }
 
+func walkDistance(destinations []rune, start rune) int {
+	total := 0
+	waypoint := start
+	for _, dest := range destinations {
+		total += calculateDistance(waypoint, dest)
+		waypoint = dest
+	}
+	return total
+}
+
 func calculateDistance(waypoint, destination rune) int {
-	var pattern []rune = []rune{'r', 'o', 'y', 'g', 'b', 'v'}
-	var patternMap map[rune]int = map[rune]int{'r': 0, 'o': 1, 'y': 2, 'g': 3, 'b': 4, 'v': 5}
+	startIdx, okStart := patternMap[waypoint]
+	if _, okDest := patternMap[destination]; !okStart || !okDest {
+		return 0
+	}
 
-	waypointStart := patternMap[waypoint]
 	distance := 1
-
-	i := waypointStart + 1
-	if i >= 6 {
-		i = 0
-	}
-	for destination != pattern[i] {
+	i := (startIdx + 1) % len(pattern)
+	for pattern[i] != destination {
 		distance++
-		i++
-		if i >= 6 {
-			i = 0
-		}
+		i = (i + 1) % len(pattern)
 	}
 
-	fmt.Printf("Calculated distance: %d\n", distance)
 	return distance
+}
+
+func maximizeStepDistance(runes []rune, start rune) []rune {
+	remaining := append([]rune(nil), runes...)
+	result := make([]rune, 0, len(remaining))
+	waypoint := start
+
+	for len(remaining) > 0 {
+		bestIdx := 0
+		bestDist := -1
+
+		for i, cand := range remaining {
+			d := calculateDistance(waypoint, cand)
+			if d > bestDist {
+				bestDist = d
+				bestIdx = i
+			}
+		}
+
+		chosen := remaining[bestIdx]
+		result = append(result, chosen)
+		waypoint = chosen
+
+		remaining = append(remaining[:bestIdx], remaining[bestIdx+1:]...)
+	}
+
+	return result
 }
