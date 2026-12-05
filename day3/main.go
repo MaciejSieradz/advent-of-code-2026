@@ -66,8 +66,8 @@ func countSquaresFromTopLeftAnyRotation(grid [][]rune, topRow, leftCol int) int 
 
 	count := 0
 	for row := topRow; row < len(grid); row++ {
-		for cellIdx, cell := range grid[row] {
-			if cell != '#' {
+		for cellIdx := leftCol + 1; cellIdx < len(grid[topRow]); cellIdx++ {
+			if grid[row][cellIdx] != '#' {
 				continue
 			}
 
@@ -77,22 +77,16 @@ func countSquaresFromTopLeftAnyRotation(grid [][]rune, topRow, leftCol int) int 
 			if q < 0 {
 				continue
 			}
-			if leftCol-q < 0 || leftCol-q >= len(grid[topRow]) {
+			if leftCol-p < 0 {
 				continue
 			}
-			if cellIdx-q < 0 {
+			if row+q >= len(grid) {
 				continue
 			}
-			if topRow+p >= len(grid) {
+			if grid[topRow+q][leftCol-p] != '#' {
 				continue
 			}
-			if row+p >= len(grid) {
-				continue
-			}
-			if grid[topRow+p][leftCol-q] != '#' {
-				continue
-			}
-			if grid[row+p][cellIdx-q] != '#' {
+			if grid[row+q][cellIdx-p] != '#' {
 				continue
 			}
 
