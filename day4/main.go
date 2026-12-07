@@ -118,6 +118,48 @@ func readBarcodesFromPath(path string) ([]string, error) {
 	return barcodes, nil
 }
 
+func findShortestPattern(barcode string, fallbackRune rune) (string, bool) {
+	runes := []rune(barcode)
+	n := len(runes)
+	if n == 0 {
+		return "", false
+	}
+
+	for k := 1; k <= n; k++ {
+		pattern := make([]rune, k)
+		hasConstraint := make([]bool, k)
+		conflict := false
+
+		for i, ch := range runes {
+			if ch == '?' {
+				continue
+			}
+			pos := i % k
+			if !hasConstraint[pos] {
+				pattern[pos] = ch
+				hasConstraint[pos] = true
+			} else if pattern[pos] != ch {
+				conflict = true
+				break
+			}
+		}
+
+		if conflict {
+			continue
+		}
+
+		for pos := 0; pos < k; pos++ {
+			if !hasConstraint[pos] {
+				pattern[pos] = fallbackRune
+			}
+		}
+
+		return string(pattern), true
+	}
+
+	return "", false
+}
+
 func main() {
 	barcodes, err := readBarcodesFromPath("input.txt")
 	if err != nil {
@@ -126,10 +168,16 @@ func main() {
 	}
 
 	answer := 0
+	var b strings.Builder
 	for _, barcode := range barcodes {
+		b.WriteString(barcode)
 		numberOfInstructions := calculateShortestInstruction(barcode)
 		answer += numberOfInstructions
 	}
 
 	fmt.Printf("Final number of instructions: %d", answer)
+
+	finalBarcode := b.String()
+	numberOfInstructions, _ := findShortestPattern(finalBarcode, 'o')
+	fmt.Printf("Nmber of instructions for one barcode: %d\n", len(numberOfInstructions))
 }
